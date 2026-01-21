@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ENSAR MOTORS ENTERPRISE + FINTECH</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font-family:Arial;margin:0;background:#f2f2f2;}
+header{background:#000;color:white;padding:15px;display:flex;justify-content:space-between;align-items:center;}
+button{padding:8px 12px;border:none;border-radius:5px;cursor:pointer;}
+nav{background:#222;padding:10px;text-align:center;}
+nav button{background:black;color:white;margin:5px;}
+nav button:hover{background:orange;}
+.container{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;padding:20px;}
+.card{background:white;border-radius:10px;box-shadow:0 0 10px rgba(0,0,0,.2);overflow:hidden;text-align:center;}
+.card img{width:100%;height:180px;object-fit:cover;}
+.price{color:green;font-weight:bold;}
+.cart{position:fixed;right:-400px;top:0;width:350px;height:100%;background:white;padding:20px;transition:.3s;box-shadow:-2px 0 10px rgba(0,0,0,.3);overflow:auto;}
+.cart.active{right:0;}
+.form{max-width:400px;margin:20px auto;background:white;padding:20px;border-radius:10px;display:none;}
+.admin{max-width:700px;margin:20px auto;background:white;padding:20px;border-radius:10px;display:none;}
+input,select{width:100%;padding:10px;margin:10px 0;}
+table{width:100%;border-collapse:collapse;}
+td,th{border:1px solid #ddd;padding:10px;text-align:center;}
+</style>
+</head>
+
+<body>
+
+<header>
+  🚗 ENSAR MOTORS ENTERPRISE
+  <button id="cartBtn">🛒 Cart (<span id="cartCount">0</span>)</button>
+</header>
+
+<nav>
+  <button id="shopBtn">Shop</button>
+  <button id="loginBtn">Login</button>
+  <button id="registerBtn">Register</button>
+  <button id="checkoutBtn">Checkout</button>
+  <button id="fintechBtn">FinTech</button>
+  <button id="adminBtn">Admin</button>
+</nav>
+
+<div style="padding:20px;">
+  <input id="search" placeholder="Search car...">
+  <select id="brandFilter">
+    <option value="">All Brands</option>
+    <option>BMW</option>
+    <option>Audi</option>
+    <option>Mercedes</option>
+  </select>
+</div>
+
+<div id="shop" class="container"></div>
+
+<div class="cart" id="cart">
+  <h2>Your Cart</h2>
+  <div id="cartItems"></div>
+  <h3>Total: €<span id="total">0</span></h3>
+  <button id="checkoutCartBtn">Checkout</button>
+</div>
+
+<div id="login" class="form">
+  <h2>Login</h2>
+  <input id="loginEmail" placeholder="Email">
+  <input id="loginPass" type="password" placeholder="Password">
+  <button id="loginSubmit">Login</button>
+</div>
+
+<div id="register" class="form">
+  <h2>Register</h2>
+  <input id="regName" placeholder="Name">
+  <input id="regEmail" placeholder="Email">
+  <input id="regPass" type="password" placeholder="Password">
+  <button id="registerSubmit">Register</button>
+</div>
+
+<div id="checkout" class="form">
+  <h2>Checkout</h2>
+  <input placeholder="Full Name">
+  <input placeholder="Address">
+  <input placeholder="Card Number (Simulated)">
+  <button id="checkoutPlaceOrder">Place Order</button>
+</div>
+
+<div id="fintech" class="form">
+  <h2>FinTech Wallet & Leasing</h2>
+  <p>Balance: €<span id="balance">50000</span></p>
+  <button id="depositBtn">Deposit €5,000</button>
+  <button id="withdrawBtn">Withdraw €3,000</button>
+  <h3>Car Leasing</h3>
+  <input id="leaseCarName" placeholder="Car Name">
+  <input id="leaseCarPrice" placeholder="Car Price">
+  <button id="leaseBtn">Start Leasing</button>
+  <p id="leaseResult"></p>
+  <h3>Loan System</h3>
+  <input id="loanAmount" placeholder="Loan Amount">
+  <button id="loanBtn">Request Loan</button>
+  <p id="loanResult"></p>
+  <h3>Transactions</h3>
+  <table>
+    <thead><tr><th>Type</th><th>Amount</th><th>Date</th></tr></thead>
+    <tbody id="transactions"></tbody>
+  </table>
+</div>
+
+<div id="admin" class="admin">
+  <h2>Admin Panel</h2>
+  <h3>Orders</h3>
+  <ul id="ordersList"></ul>
+  <h3>Add New Car</h3>
+  <input id="carName" placeholder="Car Name">
+  <input id="carBrand" placeholder="Brand">
+  <input id="carPrice" placeholder="Price">
+  <input id="carImg" placeholder="Image URL">
+  <button id="addCarBtn">Add Car</button>
+  <h3>Finance Dashboard</h3>
+  <p>Total Wallets: €<span id="bankTotal"></span></p>
+  <p>Active Loans: €<span id="bankLoans"></span></p>
+</div>
+
+<script>
+window.onload = function(){
+  // ELEMENTS
+  const shop = document.getElementById("shop");
+  const cartBox = document.getElementById("cart");
+  const cartItems = document.getElementById("cartItems");
+  const totalSpan = document.getElementById("total");
+  const cartCount = document.getElementById("cartCount");
+  const ordersList = document.getElementById("ordersList");
+  const balanceSpan = document.getElementById("balance");
+  const bankTotal = document.getElementById("bankTotal");
+  const bankLoans = document.getElementById("bankLoans");
+  const transactionsTable = document.getElementById("transactions");
+  const leaseResult = document.getElementById("leaseResult");
+  const loanResult = document.getElementById("loanResult");
+
+  // DATABASE
+  let cars = JSON.parse(localStorage.getItem("cars")) || [
+    {name:"BMW M5",brand:"BMW",price:85000,img:"https://images.unsplash.com/photo-1619767886558-efdc259cde1a"},
+    {name:"Audi RS7",brand:"Audi",price:92000,img:"https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2"},
+    {name:"Mercedes AMG GT",brand:"Mercedes",price:110000,img:"https://images.unsplash.com/photo-1614200187524-dc4b892acf16"}
+  ];
+  let cart = JSON.parse(localStorage.getItem("cart")) || [];
+  let orders = JSON.parse(localStorage.getItem("orders")) || [];
+  let users = JSON.parse(localStorage.getItem("users")) || [];
+  let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+  let balance = parseFloat(localStorage.getItem("balance")) || 50000;
+  let loans = parseFloat(localStorage.getItem("loans")) || 0;
+
+  function saveAll(){
+    localStorage.setItem("cars",JSON.stringify(cars));
+    localStorage.setItem("cart",JSON.stringify(cart));
+    localStorage.setItem("orders",JSON.stringify(orders));
+    localStorage.setItem("users",JSON.stringify(users));
+    localStorage.setItem("transactions",JSON.stringify(transactions));
+    localStorage.setItem("balance",balance);
+    localStorage.setItem("loans",loans);
+  }
+
+  function renderCars(list){
+    let html = "";
+    list.forEach(car=>{
+      html += `<div class="card">
+        <img src="${car.img}">
+        <h3>${car.name}</h3>
+        <p class="price">€${car.price}</p>
+        <button class="addCartBtn">Add to Cart</button>
+      </div>`;
+    });
+    shop.innerHTML = html;
+
+    document.querySelectorAll(".addCartBtn").forEach((btn,i)=>{
+      btn.onclick = function(){ addToCart(cars[i].name, cars[i].price); };
+    });
+  }
+  renderCars(cars);
+
+  function filterCars(){
+    const s = document.getElementById("search").value.toLowerCase();
+    const b = document.getElementById("brandFilter").value;
+    renderCars(cars.filter(c=>c.name.toLowerCase().includes(s)&&(b==""||c.brand==b)));
+  }
+  document.getElementById("search").onkeyup = filterCars;
+  document.getElementById("brandFilter").onchange = filterCars;
+
+  function updateCart(){
+    let html="",total=0;
+    cart.forEach(item=>{total+=item.price;html+=`<p>${item.name} - €${item.price}</p>`;});
+    cartItems.innerHTML = html;
+    totalSpan.innerText = total;
+    cartCount.innerText = cart.length;
+  }
+  updateCart();
+
+  function addToCart(name,price){cart.push({name,price});updateCart();saveAll();}
+  document.getElementById("cartBtn").onclick = ()=>cartBox.classList.toggle("active");
+  document.getElementById("checkoutCartBtn").onclick = showCheckout;
+
+  // USERS
+  document.getElementById("registerSubmit").onclick = function(){
+    users.push({email:document.getElementById("regEmail").value,pass:document.getElementById("regPass").value});
+    alert("Registered!"); saveAll();
+  };
+  document.getElementById("loginSubmit").onclick = function(){alert("Login success (demo)");};
+
+  // ORDERS
+  function renderOrders(){
+    ordersList.innerHTML="";
+    orders.forEach((o,i)=>{let li=document.createElement("li");li.textContent="Order "+(i+1)+" - "+o.length+" cars";ordersList.appendChild(li);});
+  }
+  document.getElementById("checkoutPlaceOrder").onclick = function(){ orders.push([...cart]); cart=[]; updateCart(); renderOrders(); alert("Order placed!"); saveAll(); };
+
+  // ADMIN
+  document.getElementById("addCarBtn").onclick = function(){
+    cars.push({
+      name:document.getElementById("carName").value,
+      brand:document.getElementById("carBrand").value,
+      price:Number(document.getElementById("carPrice").value),
+      img:document.getElementById("carImg").value
+    });
+    renderCars(cars); alert("Car added!"); saveAll();
+  };
+
+  // FINTECH
+  document.getElementById("depositBtn").onclick = function(){balance+=5000;transactions.push({type:"Deposit",amount:5000,date:new Date().toLocaleString()});updateFintech();saveAll();};
+  document.getElementById("withdrawBtn").onclick = function(){if(balance>=3000){balance-=3000;transactions.push({type:"Withdraw",amount:3000,date:new Date().toLocaleString()});updateFintech();saveAll();}else alert("Not enough balance");updateFintech();};
+  document.getElementById("leaseBtn").onclick = function(){
+    let car=document.getElementById("leaseCarName").value;
+    let price=Number(document.getElementById("leaseCarPrice").value);
+    let monthly=(price/36).toFixed(2);
+    leaseResult.innerText="Leasing "+car+" | Monthly: €"+monthly;
+    transactions.push({type:"Leasing "+car,amount:monthly,date:new Date().toLocaleString()});
+    updateFintech(); saveAll();
+  };
+  document.getElementById("loanBtn").onclick = function(){
+    let amt=Number(document.getElementById("loanAmount").value);
+    loans+=amt; balance+=amt;
+    loanResult.innerText="Loan approved €"+amt;
+    transactions.push({type:"Loan",amount:amt,date:new Date().toLocaleString()});
+    updateFintech(); saveAll();
+  };
+
+  function updateFintech(){
+    balanceSpan.innerText = balance;
+    bankTotal.innerText = balance;
+    bankLoans.innerText = loans;
+    let html="";
+    transactions.forEach(t=>{html+=`<tr><td>${t.type}</td><td>€${t.amount}</td><td>${t.date}</td></tr>`;});
+    transactionsTable.innerHTML = html;
+  }
+  updateFintech();
+
+  // NAVIGATION
+  const shopDiv = document.getElementById("shop"), loginDiv=document.getElementById("login"),
+  registerDiv=document.getElementById("register"), checkoutDiv=document.getElementById("checkout"),
+  fintechDiv=document.getElementById("fintech"), adminDiv=document.getElementById("admin");
+
+  function hideAll(){shopDiv.style.display="none";loginDiv.style.display="none";registerDiv.style.display="none";checkoutDiv.style.display="none";fintechDiv.style.display="none";adminDiv.style.display="none";}
+  function showShop(){hideAll();shopDiv.style.display="grid";}
+  function showLogin(){hideAll();loginDiv.style.display="block";}
+  function showRegister(){hideAll();registerDiv.style.display="block";}
+  function showCheckout(){hideAll();checkoutDiv.style.display="block";cartBox.classList.remove("active");}
+  function showFintech(){hideAll();fintechDiv.style.display="block";}
+  function showAdmin(){hideAll();adminDiv.style.display="block";renderOrders();updateFintech();}
+
+  document.getElementById("shopBtn").onclick = showShop;
+  document.getElementById("loginBtn").onclick = showLogin;
+  document.getElementById("registerBtn").onclick = showRegister;
+  document.getElementById("checkoutBtn").onclick = showCheckout;
+  document.getElementById("fintechBtn").onclick = showFintech;
+  document.getElementById("adminBtn").onclick = showAdmin;
+
+  showShop(); // default
+};
+</script>
+
+</body>
+</html>
